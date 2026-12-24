@@ -1,6 +1,10 @@
+> [!WARNING]
+> **🚧 Daha çok başında!** QuietCut'ı geliştirmeye yeni başladım. Hata, eksik ve yarım kalmış şeyler olabilir.
+> Önemli projelerinde önce yedek al. Fikrin ya da bulduğun hata varsa [Issue aç](../../issues), birlikte büyütelim. 🌱
+
 <div align="center">
 
-# ✂️ SesKirp
+# ✂️ QuietCut
 
 ### Kayıttaki sessizlikleri sen uğraşma, o kırpsın.
 
@@ -11,7 +15,9 @@ Videonu sürükle, düğmeye bas, kahveni al. ☕
 ![WPF](https://img.shields.io/badge/UI-WPF--UI-blue)
 ![PRs](https://img.shields.io/badge/PR-bekliyoruz-brightgreen)
 
-<img src="docs/ekran.png" alt="SesKirp ekran görüntüsü" width="720">
+<img src="docs/ekran.png" alt="QuietCut arayüzü (temsili görsel)" width="640">
+
+<sub>Temsili görsel</sub>
 
 </div>
 
@@ -20,7 +26,7 @@ Videonu sürükle, düğmeye bas, kahveni al. ☕
 ## Neden?
 
 2 dakikalık oyun klibi, yarısı "eee..." ve sessizlik. Her birini elle kesmek dakikalar alır.
-SesKirp sesi analiz eder, boş yerleri bulur ve [FilmCraft](https://github.com/storytold/filmcraft) için kesimi hazırlar.
+QuietCut sesi analiz eder, boş yerleri bulur ve [FilmCraft](https://github.com/storytold/filmcraft) için kesimi hazırlar.
 
 ## ✨ Neler yapıyor?
 
@@ -46,7 +52,7 @@ SesKirp sesi analiz eder, boş yerleri bulur ve [FilmCraft](https://github.com/s
 
 ```bash
 git clone https://github.com/TRcloud/QuietCut.git
-cd SesKirp
+cd QuietCut
 dotnet run
 ```
 
@@ -63,7 +69,7 @@ dotnet publish -c Release
 3. Tarzı seç (ya da hiç dokunma, otomatik eşik açık).
 4. Büyük mavi düğmeye bas.
 
-> **İpucu:** Canlı dizme ve yerinde kesme için FilmCraft'ı SesKirp açmalı. Açıksa önce kapat.
+> **İpucu:** Canlı dizme ve yerinde kesme için FilmCraft'ı QuietCut açmalı. Açıksa önce kapat.
 
 ## ⚙️ Nasıl çalışıyor?
 
