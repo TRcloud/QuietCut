@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -18,7 +18,7 @@ public static class ProjectBuilder
     {
         var cli = ExeFinder.Find("filmcraft-cli.exe")
                   ?? throw new InvalidOperationException(
-                      "filmcraft-cli.exe bulunamadı. Önce 1-KUR.bat çalıştır.");
+                      "filmcraft-cli.exe bulunamadı. FilmCraft'ı kurup tekrar dene.");
 
         var outPath = NextFreePath(video);
 
