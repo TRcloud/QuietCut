@@ -1,3 +1,7 @@
+> [!WARNING]
+> **🚧 Daha çok başında!** SesKirp'i geliştirmeye yeni başladım. Hata, eksik ve yarım kalmış şeyler olabilir.
+> Önemli projelerinde önce yedek al. Fikrin ya da bulduğun hata varsa [Issue aç](../../issues), birlikte büyütelim. 🌱
+
 <div align="center">
 
 # ✂️ SesKirp
@@ -11,7 +15,9 @@ Videonu sürükle, düğmeye bas, kahveni al. ☕
 ![WPF](https://img.shields.io/badge/UI-WPF--UI-blue)
 ![PRs](https://img.shields.io/badge/PR-bekliyoruz-brightgreen)
 
-<img src="docs/ekran.png" alt="SesKirp ekran görüntüsü" width="720">
+<img src="docs/ekran.png" alt="SesKirp arayüzü (temsili görsel)" width="640">
+
+<sub>Temsili görsel</sub>
 
 </div>
 
@@ -46,7 +52,7 @@ SesKirp sesi analiz eder, boş yerleri bulur ve [FilmCraft](https://github.com/s
 
 ```bash
 git clone https://github.com/TRcloud/QuietCut.git
-cd QuietCut
+cd SesKirp
 dotnet run
 ```
 
