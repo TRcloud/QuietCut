@@ -46,7 +46,7 @@ SesKirp sesi analiz eder, boş yerleri bulur ve [FilmCraft](https://github.com/s
 
 ```bash
 git clone https://github.com/TRcloud/QuietCut.git
-cd SesKirp
+cd QuietCut
 dotnet run
 ```
 
