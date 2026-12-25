@@ -138,7 +138,9 @@ public partial class SilenceDetector
 
         // B2: SONRA hala çok kısa kalan tekil gürültü / tıkırtı parçalarını ele (minKeep)
         var keepSec = merged
-            .Where(x => (x.e - x.s) >= minKeep)
+            .Where((x, i) => (x.e - x.s) >= minKeep
+                || (i > 0 && x.s - merged[i - 1].e < 0.3)
+                || (i < merged.Count - 1 && merged[i + 1].s - x.e < 0.3))
             .ToList();
 
         // Eğer filtreleme her şeyi sildiyse, birleştirilmiş listeye dön (tümü sessiz hatası almamak için)
