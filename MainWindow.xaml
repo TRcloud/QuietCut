@@ -131,6 +131,12 @@
                     </Border>
                     <ui:Button x:Name="RecheckButton" Content="Yenile" Padding="10,4" FontSize="11"
                                Margin="4,0,0,0" Click="Recheck"/>
+                    <ui:Button x:Name="InstallDepsButton"
+                               Content="Eksikleri Kur"
+                               Appearance="Primary"
+                               Visibility="Collapsed"
+                               Margin="8,0,0,0"
+                               Click="InstallMissingDeps" />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

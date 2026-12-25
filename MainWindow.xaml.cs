@@ -26,6 +26,8 @@ public partial class MainWindow : FluentWindow
     private string _videoPath = "";
     private double _sensitivity = 0.35;
     private bool _isLoaded;
+    private bool _hasMissingFfmpeg;
+    private bool _hasMissingFilmCraft;
 
     public MainWindow()
     {
@@ -77,6 +79,69 @@ public partial class MainWindow : FluentWindow
         SetBadge(BadgeFpText, "FFprobe", fp);
         SetBadge(BadgeFcCliText, "FilmCraft CLI", fcCli);
         SetBadge(BadgeFcAppText, "FilmCraft", fcApp);
+
+        _hasMissingFfmpeg = !ff || !fp;
+        _hasMissingFilmCraft = !fcCli || !fcApp;
+
+        if (_hasMissingFfmpeg || _hasMissingFilmCraft)
+        {
+            InstallDepsButton.Visibility = Visibility.Visible;
+            InstallDepsButton.Content = _hasMissingFfmpeg ? "FFmpeg Kur" : "FilmCraft İndir";
+        }
+        else
+        {
+            InstallDepsButton.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async void InstallMissingDeps(object sender, RoutedEventArgs e)
+    {
+        if (_hasMissingFfmpeg)
+        {
+            InstallDepsButton.IsEnabled = false;
+            Status("FFmpeg kuruluyor (winget)... Lütfen pencereyi kapatma.");
+
+            try
+            {
+                var psi = new ProcessStartInfo("winget",
+                    "install --id Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = false // Kullanıcı kurulum ilerlemesini terminalde görebilsin
+                };
+
+                var proc = Process.Start(psi)
+                           ?? throw new InvalidOperationException("winget başlatılamadı.");
+
+                await proc.WaitForExitAsync();
+
+                if (proc.ExitCode == 0)
+                {
+                    Status("FFmpeg kuruldu! Kontroller yenileniyor...");
+                }
+                else
+                {
+                    Status($"FFmpeg kurulumu tamamlanamadı (kod {proc.ExitCode}).");
+                }
+            }
+            catch (Exception ex)
+            {
+                Status("Hata: winget çalıştırılamadı. " + ex.Message);
+            }
+            finally
+            {
+                InstallDepsButton.IsEnabled = true;
+                await CheckDependenciesAsync();
+            }
+        }
+        else if (_hasMissingFilmCraft)
+        {
+            Process.Start(new ProcessStartInfo("https://github.com/storytold/filmcraft/releases")
+            {
+                UseShellExecute = true
+            });
+            Status("FilmCraft indirme sayfası tarayıcıda açıldı.");
+        }
     }
 
     private static void SetBadge(System.Windows.Controls.TextBlock tb, string name, bool ok)
