@@ -10,6 +10,8 @@ namespace SesKirp.Core;
 
 public class FilmCraftClient : IDisposable
 {
+    private static readonly TimeSpan DefaultCommandTimeout = TimeSpan.FromSeconds(15);
+
     private TcpClient? _tcp;
     private StreamReader? _r;
     private StreamWriter? _w;
@@ -72,24 +74,34 @@ public class FilmCraftClient : IDisposable
 
     private async Task<JsonElement> SendAsync(string method, object parameters, CancellationToken ct)
     {
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeoutCts.CancelAfter(DefaultCommandTimeout);
+        var linkedCt = timeoutCts.Token;
+
         var msg = new { id = ++_id, token = _token, method, @params = parameters };
 
-        await _w!.WriteLineAsync(JsonSerializer.Serialize(msg).AsMemory(), ct);
-        var line = await _r!.ReadLineAsync(ct)
-                   ?? throw new IOException("FilmCraft bağlantısı düştü.");
+        try
+        {
+            await _w!.WriteLineAsync(JsonSerializer.Serialize(msg).AsMemory(), linkedCt);
+            var line = await _r!.ReadLineAsync(linkedCt)
+                       ?? throw new IOException("FilmCraft bağlantısı düştü.");
 
-        using var doc = JsonDocument.Parse(line);
-        var root = doc.RootElement;
-        if (!root.GetProperty("ok").GetBoolean())
-            throw new InvalidOperationException(
-                root.TryGetProperty("error", out var err) ? err.ToString() : "Bilinmeyen FilmCraft hatası.");
+            using var doc = JsonDocument.Parse(line);
+            var root = doc.RootElement;
+            if (!root.GetProperty("ok").GetBoolean())
+                throw new InvalidOperationException(
+                    root.TryGetProperty("error", out var err) ? err.ToString() : "Bilinmeyen FilmCraft hatası.");
 
-        return root.TryGetProperty("result", out var result) ? result.Clone() : default;
+            return root.TryGetProperty("result", out var result) ? result.Clone() : default;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new TimeoutException($"FilmCraft '{method}' komutuna {DefaultCommandTimeout.TotalSeconds} saniye içinde yanıt vermedi.");
+        }
     }
 
     public void Dispose()
     {
-        // Karşı taraf kapandıysa StreamWriter.Dispose hata fırlatabilir.
         try { _w?.Dispose(); } catch (IOException) { }
         _r?.Dispose();
         _tcp?.Dispose();

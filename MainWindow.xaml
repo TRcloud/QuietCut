@@ -2,9 +2,9 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="SesKirp"
-                 Width="780" Height="700"
-                 MinWidth="640" MinHeight="480"
+                 Title="QuietCut"
+                 Width="960" Height="640"
+                 MinWidth="780" MinHeight="540"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
@@ -16,32 +16,70 @@
             <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Padding" Value="18"/>
+            <Setter Property="Padding" Value="16"/>
             <Setter Property="Margin" Value="0,0,0,12"/>
         </Style>
         <Style x:Key="Heading" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontSize" Value="14.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
         <Style x:Key="Hint" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="Opacity" Value="0.65"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
         <Style x:Key="Stat" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="24"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
         </Style>
+        <Style x:Key="Badge" TargetType="Border">
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
 
-        <!-- Yöntem seçimi için kart görünümlü RadioButton -->
+        <!-- Üst Sekme Stili -->
+        <Style x:Key="TopTab" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Pill" CornerRadius="8" Padding="14,7" Background="Transparent"
+                                BorderThickness="1" BorderBrush="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                                <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Mod Seçim Kartı -->
         <Style x:Key="ModeCard" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Box" CornerRadius="10" Padding="14,12" BorderThickness="2"
+                        <Border x:Name="Box" CornerRadius="10" Padding="12,10" BorderThickness="1.5"
                                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                             <ContentPresenter/>
@@ -50,11 +88,9 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Box" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
                             </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
-                            </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Box" Property="Opacity" Value="0.5"/>
@@ -69,164 +105,265 @@
     <Grid AllowDrop="True" PreviewDragOver="OnDragOver" PreviewDrop="OnDrop">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="SesKirp"/>
+        <ui:TitleBar Grid.Row="0" Title="QuietCut"/>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="20,4,20,8">
+        <!-- Üst Sekme Çubuğu + Araç Rozetleri -->
+        <Border Grid.Row="1" Margin="20,4,20,10" Padding="0,0,0,10"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Style="{StaticResource Badge}">
+                        <TextBlock x:Name="BadgeFfText" Text="FFmpeg ..." FontSize="11"/>
+                    </Border>
+                    <Border Style="{StaticResource Badge}">
+                        <TextBlock x:Name="BadgeFpText" Text="FFprobe ..." FontSize="11"/>
+                    </Border>
+                    <Border Style="{StaticResource Badge}">
+                        <TextBlock x:Name="BadgeFcCliText" Text="FilmCraft CLI ..." FontSize="11"/>
+                    </Border>
+                    <Border Style="{StaticResource Badge}">
+                        <TextBlock x:Name="BadgeFcAppText" Text="FilmCraft ..." FontSize="11"/>
+                    </Border>
+                    <ui:Button x:Name="RecheckButton" Content="Yenile" Padding="10,4" FontSize="11"
+                               Margin="4,0,0,0" Click="Recheck"/>
+                </StackPanel>
 
-                <!-- Başlık ve araç durumu -->
-                <DockPanel Margin="2,0,0,14">
-                    <ui:Button x:Name="RecheckButton" DockPanel.Dock="Right" Content="Yenile"
-                               VerticalAlignment="Center" Click="Recheck"/>
-                    <StackPanel>
-                        <TextBlock Text="Sessizlikleri kırp" FontSize="26" FontWeight="Bold"/>
-                        <TextBlock x:Name="DepText" Text="Araçlar kontrol ediliyor..." Style="{StaticResource Hint}"/>
-                    </StackPanel>
-                </DockPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="QuietCut" FontSize="20" FontWeight="Bold" Margin="0,0,20,0" VerticalAlignment="Center"/>
+                    <RadioButton x:Name="TabVideo" Style="{StaticResource TopTab}" Content="1. Video"
+                                 IsChecked="True" Checked="OnTabChanged"/>
+                    <RadioButton x:Name="TabCut" Style="{StaticResource TopTab}" Content="2. Kesim &amp; Önizleme"
+                                 Checked="OnTabChanged"/>
+                    <RadioButton x:Name="TabOutput" Style="{StaticResource TopTab}" Content="3. Günlük"
+                                 Checked="OnTabChanged"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
 
-                <!-- Video -->
-                <Grid x:Name="FileCard" Margin="0,0,0,12" Background="Transparent"
-                      Cursor="Hand" MouseLeftButtonUp="BrowseByClick">
-                    <Rectangle RadiusX="12" RadiusY="12" StrokeThickness="1.5" StrokeDashArray="5 4"
+        <!-- Sekme İçerikleri -->
+        <Grid Grid.Row="2" Margin="20,2,20,8">
+
+            <!-- SEKME 1: VIDEO -->
+            <Grid x:Name="PageVideo" Visibility="Visible">
+                <Grid x:Name="FileCard" Background="Transparent" Cursor="Hand"
+                      MouseLeftButtonUp="BrowseByClick" VerticalAlignment="Stretch">
+                    <Rectangle RadiusX="14" RadiusY="14" StrokeThickness="1.5" StrokeDashArray="6 4"
                                Stroke="{DynamicResource TextFillColorTertiaryBrush}"
                                Fill="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
-                    <StackPanel Margin="18" HorizontalAlignment="Center">
-                        <TextBlock x:Name="FileName" Text="Videonu buraya sürükle" Style="{StaticResource Heading}"
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
+                        <TextBlock x:Name="FileName" Text="Videonu buraya sürükle" FontSize="20" FontWeight="Bold"
                                    HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock x:Name="FileDir" Text="veya tıklayıp seç" Style="{StaticResource Hint}"
-                                   HorizontalAlignment="Center" Margin="0,4,0,8"/>
-                        <ui:Button Content="Gözat..." HorizontalAlignment="Center" Click="Browse"/>
+                        <TextBlock x:Name="FileDir" Text="MP4 · MKV · MOV · AVI · WEBM" Style="{StaticResource Hint}"
+                                   FontSize="13" HorizontalAlignment="Center" Margin="0,6,0,18"/>
+                        <ui:Button Content="Bilgisayardan video seç..." Appearance="Primary" Height="40"
+                                   Padding="22,0" HorizontalAlignment="Center" Click="Browse"/>
                     </StackPanel>
                 </Grid>
+            </Grid>
 
-                <!-- Yöntem -->
-                <UniformGrid x:Name="ModePanel" Columns="3" Margin="0,0,0,12">
-                    <RadioButton x:Name="ModeOffline" Style="{StaticResource ModeCard}" IsChecked="True"
-                                 Checked="OnModeChanged" Margin="0,0,6,0">
-                        <StackPanel>
-                            <TextBlock Text="Proje dosyası" Style="{StaticResource Heading}"/>
-                            <TextBlock Text="FilmCraft açılmadan .fcproj üretir. En hızlısı." Style="{StaticResource Hint}"/>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton x:Name="ModeLive" Style="{StaticResource ModeCard}"
-                                 Checked="OnModeChanged" Margin="3,0">
-                        <StackPanel>
-                            <TextBlock Text="Canlı dizme" Style="{StaticResource Heading}"/>
-                            <TextBlock Text="Parçaların FilmCraft'ta dizilişini izlersin." Style="{StaticResource Hint}"/>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton x:Name="ModeInPlace" Style="{StaticResource ModeCard}"
-                                 Checked="OnModeChanged" Margin="6,0,0,0">
-                        <StackPanel>
-                            <TextBlock Text="Yerinde kes" Style="{StaticResource Heading}"/>
-                            <TextBlock Text="Timeline'daki videodan sessizlikleri siler." Style="{StaticResource Hint}"/>
-                        </StackPanel>
-                    </RadioButton>
-                </UniformGrid>
+            <!-- SEKME 2: KESİM, ÖNİZLEME & ÇIKTI YÖNTEMİ -->
+            <Grid x:Name="PageCut" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="0.95*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="1.05*"/>
+                </Grid.ColumnDefinitions>
 
-                <!-- Yerinde: isteğe bağlı proje -->
-                <Border x:Name="ProjectPanel" Style="{StaticResource Panel}" Visibility="Collapsed">
+                <!-- Sol: Ayarlar -->
+                <Border Grid.Column="0" x:Name="SettingsCard" Style="{StaticResource Panel}" VerticalAlignment="Top">
                     <StackPanel>
-                        <TextBlock Text="FilmCraft projesi (isteğe bağlı)" Style="{StaticResource Heading}" Margin="0,0,0,8"/>
-                        <DockPanel>
-                            <ui:Button DockPanel.Dock="Right" Content="Proje seç..." Margin="8,0,0,0" Click="BrowseProject"/>
-                            <ui:TextBox x:Name="ProjectPath" PlaceholderText="Boş bırakırsan videodan yeni bir sequence açılır"/>
-                        </DockPanel>
-                        <TextBlock Text="FilmCraft'ta projen zaten açıksa (bu uygulama açtıysa) doğrudan ona uygulanır."
-                                   Style="{StaticResource Hint}" Margin="0,8,0,0"/>
-                    </StackPanel>
-                </Border>
-
-                <!-- Ayarlar -->
-                <Border x:Name="SettingsCard" Style="{StaticResource Panel}">
-                    <StackPanel>
-                        <DockPanel Margin="0,0,0,10">
-                            <CheckBox x:Name="AutoBox" DockPanel.Dock="Right" Content="Eşiği otomatik ayarla"
-                                      IsChecked="True" Checked="OnAutoChanged" Unchecked="OnAutoChanged"/>
+                        <DockPanel Margin="0,0,0,12">
+                            <ui:Button DockPanel.Dock="Right" Content="Sıfırla" Click="ResetSettings" FontSize="11" Padding="10,4"/>
                             <TextBlock Text="Kesim tarzı" Style="{StaticResource Heading}" VerticalAlignment="Center"/>
                         </DockPanel>
+
                         <UniformGrid Columns="3" Margin="0,0,0,14">
                             <ui:Button Content="Nazik" Tag="-45;0.8;0.2;0.25" Click="ApplyPreset"
-                                       HorizontalAlignment="Stretch" Margin="0,0,6,0"/>
+                                       HorizontalAlignment="Stretch" Margin="0,0,4,0" Height="36"/>
                             <ui:Button Content="Dengeli" Tag="-35;0.5;0.1;0.35" Click="ApplyPreset"
-                                       HorizontalAlignment="Stretch" Margin="3,0"/>
+                                       HorizontalAlignment="Stretch" Margin="2,0" Height="36"/>
                             <ui:Button Content="Sıkı" Tag="-30;0.3;0.05;0.45" Click="ApplyPreset"
-                                       HorizontalAlignment="Stretch" Margin="6,0,0,0"/>
+                                       HorizontalAlignment="Stretch" Margin="4,0,0,0" Height="36"/>
                         </UniformGrid>
 
+                        <CheckBox x:Name="AutoBox" Content="Eşiği otomatik ayarla" Margin="0,0,0,12"
+                                  IsChecked="True" Checked="OnAutoChanged" Unchecked="OnAutoChanged"/>
+
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" x:Name="EsikValue" Text="otomatik"/>
+                            <TextBlock DockPanel.Dock="Right" x:Name="EsikValue" Text="otomatik" FontWeight="SemiBold"/>
                             <TextBlock Text="Sessizlik eşiği"/>
                         </DockPanel>
                         <Slider x:Name="EsikSlider" Minimum="-60" Maximum="-10" Value="-35" IsEnabled="False"
                                 TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnThresholdChanged"/>
-                        <TextBlock Text="Sağa çektikçe daha çok yer sessiz sayılır ve kesilir."
+                        <TextBlock Text="Sağa çektikçe daha fazla yer sessiz sayılıp kesilir."
                                    Style="{StaticResource Hint}" Margin="0,0,0,12"/>
 
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=MinSlider, StringFormat={}{0:0.0} sn}"/>
+                            <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold"
+                                       Text="{Binding Value, ElementName=MinSlider, StringFormat={}{0:0.0} sn}"/>
                             <TextBlock Text="En kısa sessizlik"/>
                         </DockPanel>
                         <Slider x:Name="MinSlider" Minimum="0.1" Maximum="3" Value="0.5"
-                                TickFrequency="0.1" IsSnapToTickEnabled="True"/>
-                        <TextBlock Text="Bundan kısa duraklamalar kesilmez." Style="{StaticResource Hint}" Margin="0,0,0,12"/>
+                                TickFrequency="0.1" IsSnapToTickEnabled="True" ValueChanged="OnSettingSliderChanged"/>
+                        <TextBlock Text="Bundan kısa duraklamalar kesilmez."
+                                   Style="{StaticResource Hint}" Margin="0,0,0,12"/>
 
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=PaySlider, StringFormat={}{0:0.00} sn}"/>
-                            <TextBlock Text="Pay"/>
+                            <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold"
+                                       Text="{Binding Value, ElementName=PaySlider, StringFormat={}{0:0.00} sn}"/>
+                            <TextBlock Text="Pay (Padding)"/>
                         </DockPanel>
                         <Slider x:Name="PaySlider" Minimum="0" Maximum="0.5" Value="0.1"
-                                TickFrequency="0.05" IsSnapToTickEnabled="True"/>
-                        <TextBlock Text="Konuşmanın başında ve sonunda bırakılan boşluk." Style="{StaticResource Hint}"/>
+                                TickFrequency="0.05" IsSnapToTickEnabled="True" ValueChanged="OnSettingSliderChanged"/>
+                        <TextBlock Text="Konuşmanın başında ve sonunda bırakılan nefes payı." Style="{StaticResource Hint}"/>
                     </StackPanel>
                 </Border>
 
-                <!-- Sonuç özeti -->
-                <Border x:Name="SummaryPanel" Style="{StaticResource Panel}" Visibility="Collapsed">
-                    <UniformGrid Columns="4">
+                <!-- Sağ: Canlı Önizleme + Çıktı Yöntemi -->
+                <StackPanel Grid.Column="2" VerticalAlignment="Top">
+                    <Border x:Name="SummaryPanel" Style="{StaticResource Panel}">
                         <StackPanel>
-                            <TextBlock x:Name="StatOld" Style="{StaticResource Stat}"/>
-                            <TextBlock Text="önce" Style="{StaticResource Hint}" HorizontalAlignment="Center"/>
+                            <DockPanel Margin="0,0,0,12">
+                                <TextBlock x:Name="PreviewBadge" DockPanel.Dock="Right" Text="Video bekleniyor"
+                                           FontSize="11.5" Opacity="0.7" VerticalAlignment="Center"/>
+                                <TextBlock Text="Canlı önizleme" Style="{StaticResource Heading}"/>
+                            </DockPanel>
+
+                            <UniformGrid Columns="4" Margin="0,0,0,10">
+                                <Border Margin="0,0,4,0" Padding="8,10" CornerRadius="10"
+                                        Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <StackPanel>
+                                        <TextBlock x:Name="StatOld" Text="--:--" Style="{StaticResource Stat}"/>
+                                        <TextBlock Text="önce" Style="{StaticResource Hint}" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Margin="2,0" Padding="8,10" CornerRadius="10"
+                                        Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <StackPanel>
+                                        <TextBlock x:Name="StatNew" Text="--:--" Style="{StaticResource Stat}"/>
+                                        <TextBlock Text="sonra" Style="{StaticResource Hint}" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Margin="2,0" Padding="8,10" CornerRadius="10"
+                                        Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <StackPanel>
+                                        <TextBlock x:Name="StatSaved" Text="-0:00" Style="{StaticResource Stat}"/>
+                                        <TextBlock Text="kazanıldı" Style="{StaticResource Hint}" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Margin="4,0,0,0" Padding="8,10" CornerRadius="10"
+                                        Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <StackPanel>
+                                        <TextBlock x:Name="StatPercent" Text="%0" Style="{StaticResource Stat}"/>
+                                        <TextBlock Text="kısaldı" Style="{StaticResource Hint}" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+
+                            <Border Padding="10,8" CornerRadius="10"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                <DockPanel>
+                                    <TextBlock x:Name="StatParts" DockPanel.Dock="Right" Text="0" FontSize="16" FontWeight="Bold"/>
+                                    <TextBlock Text="Korunan sesli parça sayısı" Style="{StaticResource Hint}"
+                                               FontSize="12" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
                         </StackPanel>
+                    </Border>
+
+                    <!-- Çıktı Yöntemi -->
+                    <Border x:Name="ModePanel" Style="{StaticResource Panel}">
                         <StackPanel>
-                            <TextBlock x:Name="StatNew" Style="{StaticResource Stat}"/>
-                            <TextBlock Text="sonra" Style="{StaticResource Hint}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Çıktı yöntemi" Style="{StaticResource Heading}" Margin="0,0,0,10"/>
+                            <UniformGrid Columns="3">
+                                <RadioButton x:Name="ModeOffline" Style="{StaticResource ModeCard}" IsChecked="True"
+                                             Checked="OnModeChanged" Margin="0,0,4,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Proje dosyası" FontWeight="SemiBold" FontSize="12.5"/>
+                                        <TextBlock Text=".fcproj üretir" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="ModeLive" Style="{StaticResource ModeCard}"
+                                             Checked="OnModeChanged" Margin="2,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Canlı dizme" FontWeight="SemiBold" FontSize="12.5"/>
+                                        <TextBlock Text="İzleyerek diz" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="ModeInPlace" Style="{StaticResource ModeCard}"
+                                             Checked="OnModeChanged" Margin="4,0,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Yerinde kes" FontWeight="SemiBold" FontSize="12.5"/>
+                                        <TextBlock Text="Açık timeline" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </RadioButton>
+                            </UniformGrid>
                         </StackPanel>
+                    </Border>
+
+                    <!-- Yerinde: İsteğe bağlı proje -->
+                    <Border x:Name="ProjectPanel" Style="{StaticResource Panel}" Visibility="Collapsed">
                         <StackPanel>
-                            <TextBlock x:Name="StatPercent" Style="{StaticResource Stat}"/>
-                            <TextBlock Text="kısaldı" Style="{StaticResource Hint}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="FilmCraft projesi (isteğe bağlı)" Style="{StaticResource Heading}" Margin="0,0,0,8"/>
+                            <DockPanel>
+                                <ui:Button DockPanel.Dock="Right" Content="Seç..." Margin="8,0,0,0" Click="BrowseProject"/>
+                                <ui:TextBox x:Name="ProjectPath" PlaceholderText="Boş bırakırsan yeni sequence açılır"/>
+                            </DockPanel>
                         </StackPanel>
-                        <StackPanel>
-                            <TextBlock x:Name="StatParts" Style="{StaticResource Stat}"/>
-                            <TextBlock Text="sesli parça" Style="{StaticResource Hint}" HorizontalAlignment="Center"/>
-                        </StackPanel>
-                    </UniformGrid>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <!-- SEKME 3: GÜNLÜK -->
+            <StackPanel x:Name="PageOutput" Visibility="Collapsed">
+                <Border Style="{StaticResource Panel}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <ui:Button DockPanel.Dock="Right" Content="Günlüğü kopyala" FontSize="11"
+                                       Padding="10,4" Click="CopyLog"/>
+                            <TextBlock Text="İşlem günlüğü" Style="{StaticResource Heading}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <ui:TextBox x:Name="LogBox" Height="320" IsReadOnly="True" AcceptsReturn="True"
+                                    VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                                    TextWrapping="Wrap" FontFamily="Consolas" FontSize="12"/>
+                    </StackPanel>
                 </Border>
-
-                <Expander Header="Ayrıntılar">
-                    <ui:TextBox x:Name="LogBox" Height="140" IsReadOnly="True" AcceptsReturn="True"
-                                VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
-                                TextWrapping="Wrap" FontFamily="Consolas" FontSize="12"/>
-                </Expander>
             </StackPanel>
-        </ScrollViewer>
+        </Grid>
 
-        <!-- Alt çubuk: her zaman görünür -->
-        <StackPanel Grid.Row="2" Margin="20,4,20,16">
-            <ProgressBar x:Name="BusyBar" Height="6" Margin="0,0,0,8" Visibility="Collapsed"/>
-            <TextBlock x:Name="StatusText" Margin="2,0,0,8" TextWrapping="Wrap" Text="Hazır."/>
-            <DockPanel>
-                <ui:Button x:Name="ShowButton" DockPanel.Dock="Right" Content="Klasörde göster" Height="42"
-                           Margin="8,0,0,0" Visibility="Collapsed" Click="ShowOutput"/>
-                <ui:Button x:Name="CancelButton" DockPanel.Dock="Right" Content="İptal" Height="42"
-                           Margin="8,0,0,0" IsEnabled="False" Click="Cancel"/>
-                <ui:Button x:Name="RunButton" Content="Proje üret" Appearance="Primary" Height="42"
-                           HorizontalAlignment="Stretch" FontSize="15" Click="Run"/>
-            </DockPanel>
-        </StackPanel>
+        <!-- SABİT ALT ŞERİT (Her sekmede görünür) -->
+        <Border Grid.Row="3" Padding="20,12,20,14"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+            <StackPanel>
+                <ProgressBar x:Name="BusyBar" Height="5" Margin="0,0,0,10" Visibility="Collapsed" Maximum="100"/>
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <ui:Button x:Name="ShowButton" Content="Klasörde göster" Height="38"
+                                   Margin="0,0,8,0" Visibility="Collapsed" Click="ShowOutput"/>
+                        <ui:Button x:Name="CancelButton" Content="İptal" Height="38"
+                                   Margin="0,0,8,0" IsEnabled="False" Click="Cancel"/>
+                        <ui:Button x:Name="RunButton" Content="Proje üret" Appearance="Primary" Height="38"
+                                   Padding="22,0" FontSize="14" Click="Run"/>
+                    </StackPanel>
+
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <DockPanel>
+                            <TextBlock x:Name="ProgressPercentText" DockPanel.Dock="Right" FontSize="12" Opacity="0.75"
+                                       Margin="8,0,0,0" Visibility="Collapsed"/>
+                            <TextBlock x:Name="BottomSummaryText" Text="Video seçilmedi" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                        <TextBlock x:Name="StatusText" Text="Hazır." Style="{StaticResource Hint}"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </DockPanel>
+            </StackPanel>
+        </Border>
     </Grid>
 </ui:FluentWindow>

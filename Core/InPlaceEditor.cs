@@ -15,7 +15,8 @@ public static class InPlaceEditor
         SilenceResult result,
         string token,
         IProgress<string>? progress = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        int delayMs = 60)
     {
         var totalFrames = (long)Math.Round(result.Total * result.Fps);
         var ad = Path.GetFileName(video);
@@ -56,8 +57,9 @@ public static class InPlaceEditor
             return VideoOne(s);
         }
 
+        var initialClips = VideoOne(seq);
         var isler = new List<(long x, long y)>();
-        foreach (var c in VideoOne(seq))
+        foreach (var c in initialClips)
         {
             var name = c.GetProperty("name").GetString() ?? "";
             if (!string.Equals(name, ad, StringComparison.OrdinalIgnoreCase)) continue;
@@ -82,9 +84,9 @@ public static class InPlaceEditor
             throw new InvalidOperationException(
                 $"Video 1'de '{ad}' için kesilecek yer bulunamadı.");
 
-        async Task<JsonElement?> BulKlipAsync(long t)
+        JsonElement? FindClipAt(List<JsonElement> clips, long t)
         {
-            foreach (var c in await GetClipsAsync())
+            foreach (var c in clips)
             {
                 long cs = c.GetProperty("start").GetInt64();
                 long ce = c.GetProperty("end").GetInt64();
@@ -95,12 +97,17 @@ public static class InPlaceEditor
         }
 
         int sayac = 0, silinen = 0;
+        var currentClips = initialClips;
+
         foreach (var (x, y) in isler.OrderByDescending(z => z.x))
         {
+            ct.ThrowIfCancellationRequested();
             sayac++;
+
+            bool razored = false;
             foreach (var t in new[] { y, x })
             {
-                var c = await BulKlipAsync(t);
+                var c = FindClipAt(currentClips, t);
                 if (c is not null)
                 {
                     await client.CmdAsync("timeline.razor", new
@@ -108,13 +115,16 @@ public static class InPlaceEditor
                         time = t,
                         clip = c.Value.GetProperty("clip")
                     }, ct);
+                    razored = true;
+                    currentClips = await GetClipsAsync();
                 }
             }
 
-            var clips = await GetClipsAsync();
-            var hedef = clips.FirstOrDefault(c =>
+            if (!razored)
+                currentClips = await GetClipsAsync();
+
+            var hedef = currentClips.FirstOrDefault(c =>
                 Math.Abs(c.GetProperty("start").GetInt64() - x) < kare / 2 &&
-                // Kesim tutmadıysa sesli kısmı silmemek için bitişi de kontrol et.
                 c.GetProperty("end").GetInt64() <= y + kare / 2);
 
             if (hedef.ValueKind != JsonValueKind.Undefined)
@@ -124,10 +134,12 @@ public static class InPlaceEditor
                     clips = new[] { hedef.GetProperty("clip") }
                 }, ct);
                 silinen++;
+                currentClips = await GetClipsAsync();
             }
 
             progress?.Report($"{sayac}/{isler.Count}");
-            await Task.Delay(100, ct);
+            if (delayMs > 0)
+                await Task.Delay(delayMs, ct);
         }
 
         return silinen;

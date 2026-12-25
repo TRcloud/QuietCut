@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -11,14 +11,26 @@ using SesKirp.Services;
 
 namespace SesKirp.Core;
 
-public class SilenceDetector
+public partial class SilenceDetector
 {
+    [GeneratedRegex(@"silence_start:\s*(-?[\d.]+)")]
+    private static partial Regex SilenceStartRegex();
+
+    [GeneratedRegex(@"silence_end:\s*(-?[\d.]+)")]
+    private static partial Regex SilenceEndRegex();
+
+    [GeneratedRegex(@"time=(\d+):(\d+):([\d.]+)")]
+    private static partial Regex ProgressTimeRegex();
+
     public async Task<SilenceResult> DetectAsync(
-        string video,
-        double db = -35,
-        double min = 0.5,
-        double pad = 0.1,
-        CancellationToken ct = default)
+            string video,
+            double db = -35,
+            double min = 0.5,
+            double pad = 0.1,
+            CancellationToken ct = default,
+            IProgress<double>? progress = null,
+            double minKeep = 0.25,
+            double mergeGap = 0.25)
     {
         var ffprobe = ExeFinder.Find("ffprobe.exe") ?? "ffprobe";
         var ffmpeg = ExeFinder.Find("ffmpeg.exe") ?? "ffmpeg";
@@ -26,39 +38,109 @@ public class SilenceDetector
         var (total, num, den) = await ProbeAsync(ffprobe, video, ct);
         double fps = (double)num / den;
 
-        var psi = new System.Diagnostics.ProcessStartInfo(
-            ffmpeg,
-            $"-hide_banner -nostats -i \"{video}\" -vn " +
-            $"-af silencedetect=noise={db.ToString(CultureInfo.InvariantCulture)}dB:d={min.ToString(CultureInfo.InvariantCulture)} -f null -");
+        var psi = new ProcessStartInfo(ffmpeg);
+        psi.ArgumentList.Add("-hide_banner");
+        psi.ArgumentList.Add("-i");
+        psi.ArgumentList.Add(video);
+        psi.ArgumentList.Add("-vn");
+        psi.ArgumentList.Add("-af");
+        psi.ArgumentList.Add(
+            $"silencedetect=noise={db.ToString(CultureInfo.InvariantCulture)}dB:d={min.ToString(CultureInfo.InvariantCulture)}");
+        psi.ArgumentList.Add("-f");
+        psi.ArgumentList.Add("null");
+        psi.ArgumentList.Add("-");
         ExeFinder.EnrichPath(psi);
 
-        var (exit, _, log) = await ProcessRunner.RunAsync(psi, null, ct);
+        var silences = new List<(double Start, double End)>();
+        double? pendingStart = null;
+        var tailLines = new Queue<string>(4);
+
+        var exit = await ProcessRunner.RunStreamingAsync(
+            psi,
+            onStdErr: line =>
+            {
+                if (tailLines.Count == 3) tailLines.Dequeue();
+                tailLines.Enqueue(line);
+
+                var sm = SilenceStartRegex().Match(line);
+                if (sm.Success && double.TryParse(sm.Groups[1].Value, CultureInfo.InvariantCulture, out var st))
+                {
+                    pendingStart = Math.Max(0, st);
+                    return;
+                }
+
+                var em = SilenceEndRegex().Match(line);
+                if (em.Success && double.TryParse(em.Groups[1].Value, CultureInfo.InvariantCulture, out var en))
+                {
+                    if (pendingStart.HasValue)
+                    {
+                        silences.Add((pendingStart.Value, Math.Clamp(en, 0, total)));
+                        pendingStart = null;
+                    }
+                    return;
+                }
+
+                if (progress != null && total > 0)
+                {
+                    var tm = ProgressTimeRegex().Match(line);
+                    if (tm.Success)
+                    {
+                        var sec =
+                            int.Parse(tm.Groups[1].Value, CultureInfo.InvariantCulture) * 3600 +
+                            int.Parse(tm.Groups[2].Value, CultureInfo.InvariantCulture) * 60 +
+                            double.Parse(tm.Groups[3].Value, CultureInfo.InvariantCulture);
+                        progress.Report(Math.Clamp(sec / total, 0, 1));
+                    }
+                }
+            },
+            ct: ct);
+
         if (exit != 0)
         {
-            var tail = string.Join("\n", log.Trim().Split('\n').TakeLast(3));
+            var tail = string.Join("\n", tailLines);
             throw new InvalidOperationException($"ffmpeg hata verdi (kod {exit}): {tail}");
         }
 
-        var starts = Regex.Matches(log, @"silence_start: (-?[\d.]+)")
-            .Select(m => double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture))
-            .ToList();
-        var ends = Regex.Matches(log, @"silence_end: (-?[\d.]+)")
-            .Select(m => double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture))
-            .ToList();
+        if (pendingStart.HasValue)
+            silences.Add((pendingStart.Value, total));
 
-        while (ends.Count < starts.Count) ends.Add(total);
+        progress?.Report(1.0);
 
-        var keepSec = new List<(double s, double e)>();
+        // 1. Ham sesli aralıkları çıkar (pad uygulanmış)
+        var rawKeep = new List<(double s, double e)>();
         double cur = 0;
-        for (int i = 0; i < starts.Count; i++)
+        foreach (var (rawStart, rawEnd) in silences)
         {
-            var s = starts[i] > 0 ? starts[i] + pad : 0;
-            var e = ends[i] < total - 0.05 ? ends[i] - pad : total;
+            var s = rawStart > 0 ? rawStart + pad : 0;
+            var e = rawEnd < total - 0.05 ? rawEnd - pad : total;
             if (e <= s) continue;
-            if (s > cur) keepSec.Add((cur, s));
+            if (s > cur) rawKeep.Add((cur, s));
             cur = e;
         }
-        if (total > cur) keepSec.Add((cur, total));
+        if (total > cur) rawKeep.Add((cur, total));
+
+        // 2. Çok kısa tekil gürültü / tıkırtı parçalarını ele (minKeep)
+        var filtered = rawKeep
+            .Where(x => (x.e - x.s) >= minKeep)
+            .ToList();
+
+        // Eğer filtreleme her şeyi sildiyse, ham listeye dön (tümü sessiz hatası almamak için)
+        if (filtered.Count == 0)
+            filtered = rawKeep;
+
+        // 3. Birbirine çok yakın parçaları birleştir (mergeGap -> "tak tak tak" efektini bitirir)
+        var keepSec = new List<(double s, double e)>();
+        foreach (var seg in filtered)
+        {
+            if (keepSec.Count > 0 && (seg.s - keepSec[^1].e) < mergeGap)
+            {
+                keepSec[^1] = (keepSec[^1].s, seg.e);
+            }
+            else
+            {
+                keepSec.Add(seg);
+            }
+        }
 
         var frames = keepSec
             .Select(x => new Segment(
@@ -77,11 +159,14 @@ public class SilenceDetector
     private static async Task<(double total, long num, long den)> ProbeAsync(
         string ffprobe, string video, CancellationToken ct)
     {
-        var psi = new System.Diagnostics.ProcessStartInfo(
-            ffprobe,
-            "-v error -show_entries " +
-            "format=duration:stream=codec_type,r_frame_rate,avg_frame_rate:stream_disposition=attached_pic " +
-            $"-of json \"{video}\"");
+        var psi = new ProcessStartInfo(ffprobe);
+        psi.ArgumentList.Add("-v");
+        psi.ArgumentList.Add("error");
+        psi.ArgumentList.Add("-show_entries");
+        psi.ArgumentList.Add("format=duration:stream=codec_type,r_frame_rate,avg_frame_rate:stream_disposition=attached_pic");
+        psi.ArgumentList.Add("-of");
+        psi.ArgumentList.Add("json");
+        psi.ArgumentList.Add(video);
         ExeFinder.EnrichPath(psi);
 
         var (exit, json, err) = await ProcessRunner.RunAsync(psi, null, ct);
@@ -101,11 +186,9 @@ public class SilenceDetector
             if (type == "audio") hasAudio = true;
             if (type != "video" || rate != null) continue;
 
-            // Kapak resmi de "video" akışı olarak görünür; atla.
             if (s.TryGetProperty("disposition", out var disp) &&
                 disp.TryGetProperty("attached_pic", out var pic) && pic.GetInt32() == 1) continue;
 
-            // Değişken kare hızlı kayıtlarda r_frame_rate 90000/1 gibi saçma olabilir.
             rate = ParseRate(s, "r_frame_rate") ?? ParseRate(s, "avg_frame_rate");
         }
 

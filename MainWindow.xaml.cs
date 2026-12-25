@@ -1,15 +1,14 @@
-﻿using System;
+﻿using Microsoft.Win32;
+using SesKirp.Core;
+using SesKirp.Services;
+using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using Microsoft.Win32;
-using SesKirp.Core;
-using SesKirp.Services;
+using System.Windows.Input;
 using Wpf.Ui.Controls;
 
 namespace SesKirp;
@@ -20,23 +19,27 @@ public partial class MainWindow : FluentWindow
 
     private readonly SilenceDetector _detector = new();
     private CancellationTokenSource? _cts;
+    private CancellationTokenSource? _previewCts;
+    private SilenceResult? _lastPreview;
+    private string _lastPreviewKey = "";
     private string _token = "";
     private string? _outputPath;
     private string _videoPath = "";
     private double _sensitivity = 0.35;
+    private bool _isLoaded;
 
     public MainWindow()
     {
         InitializeComponent();
 
-        // Windows ölçeklendirmesi açıkken (%125, %150) pencere ekrana taşmasın.
-        Width = Math.Min(Width, SystemParameters.WorkArea.Width * 0.9);
-        Height = Math.Min(Height, SystemParameters.WorkArea.Height * 0.85);
+        Width = Math.Min(Width, SystemParameters.WorkArea.Width * 0.92);
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height * 0.88);
         MinWidth = Math.Min(MinWidth, Width);
         MinHeight = Math.Min(MinHeight, Height);
         Loaded += OnLoaded;
         Closing += (_, _) =>
         {
+            _previewCts?.Cancel();
             _cts?.Cancel();
             SaveSettings();
         };
@@ -50,9 +53,20 @@ public partial class MainWindow : FluentWindow
         PaySlider.Value = s.Pay;
         AutoBox.IsChecked = s.Otomatik;
         _sensitivity = s.Hassasiyet;
+        _isLoaded = true;
         OnAutoChanged(this, e);
+        OnTabChanged(this, e);
 
         await CheckDependenciesAsync();
+    }
+
+    private void OnTabChanged(object sender, RoutedEventArgs e)
+    {
+        if (PageVideo is null || PageCut is null || PageOutput is null) return;
+
+        PageVideo.Visibility = TabVideo.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageCut.Visibility = TabCut.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageOutput.Visibility = TabOutput.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async void Recheck(object sender, RoutedEventArgs e) => await CheckDependenciesAsync();
@@ -60,9 +74,16 @@ public partial class MainWindow : FluentWindow
     private async Task CheckDependenciesAsync()
     {
         var (ff, fp, fcCli, fcApp) = await Task.Run(DependencyChecker.Check);
-        static string Mark(bool ok) => ok ? "✓" : "✗";
-        DepText.Text = (ff && fp && fcCli && fcApp ? "Her şey hazır   ·   " : "Eksik araç var   ·   ") +
-            $"FFmpeg {Mark(ff)}   FFprobe {Mark(fp)}   FilmCraft CLI {Mark(fcCli)}   FilmCraft {Mark(fcApp)}";
+        SetBadge(BadgeFfText, "FFmpeg", ff);
+        SetBadge(BadgeFpText, "FFprobe", fp);
+        SetBadge(BadgeFcCliText, "FilmCraft CLI", fcCli);
+        SetBadge(BadgeFcAppText, "FilmCraft", fcApp);
+    }
+
+    private static void SetBadge(System.Windows.Controls.TextBlock tb, string name, bool ok)
+    {
+        tb.Text = ok ? $"{name} ✓" : $"{name} ✗";
+        tb.Opacity = ok ? 1.0 : 0.55;
     }
 
     private void SaveSettings() =>
@@ -75,34 +96,118 @@ public partial class MainWindow : FluentWindow
             Hassasiyet = _sensitivity
         });
 
+    private void ResetSettings(object sender, RoutedEventArgs e)
+    {
+        AutoBox.IsChecked = true;
+        EsikSlider.Value = -35;
+        MinSlider.Value = 0.5;
+        PaySlider.Value = 0.1;
+        _sensitivity = 0.35;
+        Status("Ayarlar varsayılana sıfırlandı.");
+        SchedulePreview();
+    }
+
     private void ApplyPreset(object sender, RoutedEventArgs e)
     {
-        var v = ((string)((FrameworkElement)sender).Tag)
-            .Split(';')
-            .Select(x => double.Parse(x, CultureInfo.InvariantCulture))
-            .ToArray();
-        if (AutoBox.IsChecked != true) EsikSlider.Value = v[0];
-        MinSlider.Value = v[1];
-        PaySlider.Value = v[2];
-        _sensitivity = v[3];
-        Status($"'{((System.Windows.Controls.ContentControl)sender).Content}' tarzı seçildi.");
+        var v = ((string)((FrameworkElement)sender).Tag).Split(';');
+        var db = double.Parse(v[0], CultureInfo.InvariantCulture);
+        var min = double.Parse(v[1], CultureInfo.InvariantCulture);
+        var pay = double.Parse(v[2], CultureInfo.InvariantCulture);
+        _sensitivity = double.Parse(v[3], CultureInfo.InvariantCulture);
+
+        if (AutoBox.IsChecked != true) EsikSlider.Value = db;
+        MinSlider.Value = min;
+        PaySlider.Value = pay;
+
+        var label = ((System.Windows.Controls.ContentControl)sender).Content;
+        Status($"'{label}' tarzı seçildi.");
+        SchedulePreview(immediate: true);
     }
 
     private void OnAutoChanged(object sender, RoutedEventArgs e)
     {
-        // XAML yüklenirken denetimler henüz hazır olmayabilir.
         if (EsikSlider is null || EsikValue is null) return;
 
         var auto = AutoBox.IsChecked == true;
         EsikSlider.IsEnabled = !auto;
         EsikValue.Text = auto ? "otomatik" : $"{EsikSlider.Value:0} dB";
+        SchedulePreview();
     }
 
     private void OnThresholdChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (EsikValue is null || AutoBox is null) return;
         EsikValue.Text = $"{e.NewValue:0} dB";
+        SchedulePreview();
     }
+
+    private void OnSettingSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        SchedulePreview();
+
+    private string CurrentKey() =>
+        $"{_videoPath}|{AutoBox.IsChecked == true}|{EsikSlider.Value:0}|{MinSlider.Value:0.0}|{PaySlider.Value:0.00}|{_sensitivity:0.00}";
+
+    private async void SchedulePreview(bool immediate = false)
+    {
+        if (!_isLoaded || _cts is not null || !File.Exists(_videoPath)) return;
+
+        _previewCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _previewCts = cts;
+
+        try
+        {
+            if (!immediate)
+                await Task.Delay(350, cts.Token);
+
+            var key = CurrentKey();
+            if (key == _lastPreviewKey && _lastPreview is not null) return;
+
+            PreviewBadge.Text = "Hesaplanıyor...";
+            BottomSummaryText.Text = $"{Path.GetFileName(_videoPath)}  ·  hesaplanıyor...";
+
+            var db = EsikSlider.Value;
+            if (AutoBox.IsChecked == true)
+            {
+                var auto = await AutoThreshold.AnalyzeAsync(_videoPath, _sensitivity, cts.Token);
+                db = auto.Db;
+                EsikValue.Text = $"otomatik: {db:0} dB";
+            }
+
+            var result = await _detector.DetectAsync(_videoPath, db, MinSlider.Value, PaySlider.Value, cts.Token);
+            if (cts.IsCancellationRequested) return;
+
+            _lastPreview = result;
+            _lastPreviewKey = key;
+            UpdateSummary(result, "Canlı önizleme");
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            PreviewBadge.Text = "Önizleme hatası";
+            Log("Önizleme: " + ex.Message);
+        }
+    }
+
+    private void UpdateSummary(SilenceResult result, string badge)
+    {
+        var oldT = FormatTime(result.Total);
+        var newT = FormatTime(result.KeptSeconds);
+        var savedT = FormatTime(result.SavedSeconds);
+
+        StatOld.Text = oldT;
+        StatNew.Text = newT;
+        StatSaved.Text = "-" + savedT;
+        StatPercent.Text = $"%{result.SavedPercent:0}";
+        StatParts.Text = result.Keep.Count.ToString();
+        PreviewBadge.Text = badge;
+
+        var name = Path.GetFileName(_videoPath);
+        BottomSummaryText.Text = $"{name}  ·  {oldT} → {newT}  (-{savedT} · %{result.SavedPercent:0})";
+    }
+
+    private static string FormatTime(double seconds) =>
+        TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
 
     private void Browse(object sender, RoutedEventArgs e) => PickVideo();
 
@@ -126,11 +231,17 @@ public partial class MainWindow : FluentWindow
     private void SetVideo(string path)
     {
         _videoPath = path;
+        _lastPreview = null;
+        _lastPreviewKey = "";
         FileName.Text = Path.GetFileName(path);
         FileDir.Text = Path.GetDirectoryName(path) ?? "";
-        SummaryPanel.Visibility = Visibility.Collapsed;
         ShowButton.Visibility = Visibility.Collapsed;
-        Status("Video seçildi.");
+        BottomSummaryText.Text = $"{Path.GetFileName(path)}  ·  hesaplanıyor...";
+        Status("Video seçildi. Canlı önizleme hazırlanıyor...");
+
+        // Video seçilince doğrudan Kesim & Önizleme sekmesine geç
+        TabCut.IsChecked = true;
+        SchedulePreview(immediate: true);
     }
 
     private void OnDragOver(object sender, DragEventArgs e)
@@ -150,6 +261,7 @@ public partial class MainWindow : FluentWindow
             {
                 ProjectPath.Text = files[0];
                 ModeInPlace.IsChecked = true;
+                TabOutput.IsChecked = true;
             }
             else SetVideo(files[0]);
         }
@@ -175,10 +287,12 @@ public partial class MainWindow : FluentWindow
         var video = _videoPath;
         if (!File.Exists(video))
         {
+            TabVideo.IsChecked = true;
             Status("Önce geçerli bir video seç.");
             return;
         }
 
+        _previewCts?.Cancel();
         var mode = Mode;
         using var cts = new CancellationTokenSource();
         _cts = cts;
@@ -188,7 +302,6 @@ public partial class MainWindow : FluentWindow
         {
             SetBusy(true);
             SaveSettings();
-            SummaryPanel.Visibility = Visibility.Collapsed;
 
             switch (mode)
             {
@@ -215,8 +328,15 @@ public partial class MainWindow : FluentWindow
 
     private async Task<SilenceResult> DetectAsync(string video, CancellationToken ct)
     {
-        var db = EsikSlider.Value;
+        var key = CurrentKey();
+        if (_lastPreview is not null && _lastPreviewKey == key)
+        {
+            Log("Önbellekteki canlı önizleme sonucu kullanılıyor.");
+            UpdateSummary(_lastPreview, "Hazır");
+            return _lastPreview;
+        }
 
+        var db = EsikSlider.Value;
         if (AutoBox.IsChecked == true)
         {
             Status("Ses seviyesi analiz ediliyor...");
@@ -230,27 +350,34 @@ public partial class MainWindow : FluentWindow
         }
 
         Status("Sessizlikler taranıyor...");
-        var result = await _detector.DetectAsync(video, db, MinSlider.Value, PaySlider.Value, ct);
+        BusyBar.IsIndeterminate = false;
+        BusyBar.Maximum = 100;
+        BusyBar.Value = 0;
+        ProgressPercentText.Visibility = Visibility.Visible;
+        ProgressPercentText.Text = "%0";
 
-        var kept = result.Keep.Sum(k => k.EndFrame - k.StartFrame) / result.Fps;
-        var percent = result.Total > 0 ? Math.Max(0, 1 - kept / result.Total) * 100 : 0;
+        var scanProgress = new Progress<double>(p =>
+        {
+            var pct = p * 100.0;
+            BusyBar.Value = pct;
+            ProgressPercentText.Text = $"%{pct:0}";
+        });
 
-        StatOld.Text = Time(result.Total);
-        StatNew.Text = Time(kept);
-        StatPercent.Text = $"%{percent:0}";
-        StatParts.Text = result.Keep.Count.ToString();
-        SummaryPanel.Visibility = Visibility.Visible;
-        Log($"{result.Keep.Count} sesli parça. Süre: {Time(result.Total)} → {Time(kept)}.");
+        var result = await _detector.DetectAsync(video, db, MinSlider.Value, PaySlider.Value, ct, scanProgress);
+        _lastPreview = result;
+        _lastPreviewKey = key;
+
+        UpdateSummary(result, "Hazır");
+        Log($"{result.Keep.Count} sesli parça. Süre: {FormatTime(result.Total)} → {FormatTime(result.KeptSeconds)} (%{result.SavedPercent:0} kısaldı).");
         return result;
-
-        static string Time(double seconds) =>
-            TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
     }
 
     private async Task RunOfflineAsync(string video, CancellationToken ct)
     {
         var result = await DetectAsync(video, ct);
 
+        BusyBar.IsIndeterminate = true;
+        ProgressPercentText.Visibility = Visibility.Collapsed;
         Status("Proje yazılıyor...");
         _outputPath = await ProjectBuilder.BuildAsync(video, result, ct);
         Status($"Tamamlandı: {_outputPath}");
@@ -263,7 +390,6 @@ public partial class MainWindow : FluentWindow
         var app = ExeFinder.FindFilmCraftApp()
                   ?? throw new InvalidOperationException("filmcraft.exe bulunamadı.");
 
-        // 64 onaltılık karakter; her oturum için kriptografik olarak rastgele.
         _token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))
             .ToLowerInvariant();
 
@@ -275,7 +401,6 @@ public partial class MainWindow : FluentWindow
 
     private async Task RunLiveAsync(string video, CancellationToken ct)
     {
-        // Uzun taramadan önce kontrol et.
         if (FilmCraftRunning())
             throw new InvalidOperationException("Önce FilmCraft'ı kapat, sonra tekrar dene.");
 
@@ -293,12 +418,13 @@ public partial class MainWindow : FluentWindow
 
         BusyBar.IsIndeterminate = false;
         BusyBar.Maximum = result.Keep.Count;
+        ProgressPercentText.Visibility = Visibility.Visible;
 
         long pos = 0;
         for (int i = 0; i < result.Keep.Count; i++)
         {
             var seg = result.Keep[i];
-            var dur = seg.EndFrame - seg.StartFrame;
+            var dur = seg.FrameCount;
 
             await client.CmdAsync("timeline.place", new
             {
@@ -312,6 +438,7 @@ public partial class MainWindow : FluentWindow
 
             pos += dur;
             BusyBar.Value = i + 1;
+            ProgressPercentText.Text = $"{i + 1}/{result.Keep.Count}";
             StatusText.Text = $"Diziliyor: {i + 1}/{result.Keep.Count}";
             await Task.Delay(150, ct);
         }
@@ -339,7 +466,6 @@ public partial class MainWindow : FluentWindow
         {
             await client.ConnectAsync(Port, _token, ct);
 
-            // Yeni açıldıysa projeyi ya da videoyu kendimiz yüklüyoruz; ikinci tıklama gerekmiyor.
             if (!running)
             {
                 if (project.Length > 0)
@@ -374,10 +500,20 @@ public partial class MainWindow : FluentWindow
             Process.Start("explorer.exe", $"/select,\"{_outputPath}\"");
     }
 
+    private void CopyLog(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrEmpty(LogBox.Text))
+        {
+            Clipboard.SetText(LogBox.Text);
+            Status("İşlem günlüğü panoya kopyalandı.");
+        }
+    }
+
     private void SetBusy(bool busy)
     {
         BusyBar.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         BusyBar.IsIndeterminate = busy;
+        if (!busy) ProgressPercentText.Visibility = Visibility.Collapsed;
         FileCard.IsEnabled = SettingsCard.IsEnabled = ModePanel.IsEnabled = ProjectPanel.IsEnabled = !busy;
         RunButton.IsEnabled = RecheckButton.IsEnabled = !busy;
         CancelButton.IsEnabled = busy;

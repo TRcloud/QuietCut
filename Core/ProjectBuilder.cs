@@ -14,13 +14,15 @@ public static class ProjectBuilder
     public static async Task<string> BuildAsync(
         string video,
         SilenceResult result,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? outputDir = null,
+        string sequenceName = "Kesik")
     {
         var cli = ExeFinder.Find("filmcraft-cli.exe")
                   ?? throw new InvalidOperationException(
                       "filmcraft-cli.exe bulunamadı. FilmCraft'ı kurup tekrar dene.");
 
-        var outPath = NextFreePath(video);
+        var outPath = NextFreePath(video, outputDir);
 
         var impPsi = new ProcessStartInfo(cli);
         foreach (var arg in new[] { "--save-as", outPath, "import", video })
@@ -34,7 +36,17 @@ public static class ProjectBuilder
             if (exit1 != 0)
                 throw new InvalidOperationException($"filmcraft-cli import hatası: {stderr1}\n{stdout1}");
 
-            using var impDoc = JsonDocument.Parse(stdout1);
+            JsonDocument impDoc;
+            try
+            {
+                impDoc = JsonDocument.Parse(stdout1);
+            }
+            catch (JsonException ex)
+            {
+                throw new InvalidOperationException($"filmcraft-cli beklenmedik JSON çıktısı verdi: {stdout1}", ex);
+            }
+
+            using var _ = impDoc;
             var items = impDoc.RootElement.GetProperty("items");
             if (items.GetArrayLength() == 0)
                 throw new InvalidOperationException($"FilmCraft videoyu içe aktaramadı: {stdout1}");
@@ -44,14 +56,14 @@ public static class ProjectBuilder
             sb.AppendLine(JsonSerializer.Serialize(new
             {
                 id = "file.newSequence",
-                @params = new { name = "Kesik", fps = result.Fps }
+                @params = new { name = sequenceName, fps = result.Fps }
             }));
 
             long pos = 0;
             for (int i = 0; i < result.Keep.Count; i++)
             {
                 var seg = result.Keep[i];
-                var durationFrames = seg.EndFrame - seg.StartFrame;
+                var durationFrames = seg.FrameCount;
 
                 sb.AppendLine(JsonSerializer.Serialize(new
                 {
@@ -86,7 +98,6 @@ public static class ProjectBuilder
         }
         finally
         {
-            // Yarım kalan proje dosyasını bırakma (bu çalıştırmada oluşturuldu).
             if (!done && File.Exists(outPath))
             {
                 try { File.Delete(outPath); }
@@ -95,9 +106,13 @@ public static class ProjectBuilder
         }
     }
 
-    private static string NextFreePath(string video)
+    private static string NextFreePath(string video, string? outputDir)
     {
-        var dir = Path.GetDirectoryName(video)!;
+        var dir = string.IsNullOrWhiteSpace(outputDir)
+            ? Path.GetDirectoryName(video)!
+            : outputDir;
+        Directory.CreateDirectory(dir);
+
         var name = Path.GetFileNameWithoutExtension(video) + "_kesik";
 
         var path = Path.Combine(dir, name + ".fcproj");
