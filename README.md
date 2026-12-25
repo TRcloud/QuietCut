@@ -13,10 +13,10 @@ Videonu sürükle, düğmeye bas, kahveni al. ☕
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D6)
 ![WPF](https://img.shields.io/badge/UI-WPF--UI-blue)
-![Version](https://img.shields.io/badge/s%C3%BCr%C3%BCm-v0.3.1-2EA043)
+![Version](https://img.shields.io/badge/s%C3%BCr%C3%BCm-v0.3.2-2EA043)
 ![PRs](https://img.shields.io/badge/PR-bekliyoruz-brightgreen)
 
-<img src="docs/ekran.png?v=3" alt="QuietCut arayüzü" width="640">
+<img src="docs/ekran.png?v=4" alt="QuietCut arayüzü" width="640">
 
 </div>
 
@@ -29,17 +29,16 @@ QuietCut sesi analiz eder, boş yerleri bulur ve [FilmCraft](https://github.com/
 
 ## ✨ Neler yapıyor?
 
-- 🗂️ **3 sekmeli sade arayüz (`1. Video`, `2. Kesim & Önizleme`, `3. Günlük`)** ve her sekmede görünen **sabit canlı alt özet şeridi**.
-- 📦 **Tek tıkla eksik kurulum:** FFmpeg veya FFprobe eksikse uygulama içinden `winget` ile kurulabilir; FilmCraft eksikse indirme sayfasına yönlendirir.
 - 🎚️ **Otomatik eşik:** videonun ses seviyesine bakıp sessizlik sınırını kendi seçer. İstersen elle ayarlarsın.
-- 🧠 **Daha akıcı kesim:** yakın kesimleri birleştirip (`mergeGap`) çok kısa gürültü parçalarını eleyen (`minKeep`) mantıkla "tak tak tak" atlamalarını yumuşatır.
-- 🎬 **Üç çalışma şekli** (2. sekmede ayarlarla tek ekranda):
+- 🧠 **Akıcı kesim:** yakın parçaları birleştirir, tek başına kalan tıkırtıları eler.
+- 🎬 **Üç çalışma şekli**
   - **Proje dosyası:** FilmCraft açılmadan `.fcproj` üretir.
   - **Canlı dizme:** parçalar gözünün önünde timeline'a dizilir.
   - **Yerinde kes:** timeline'daki videodan sessizlikleri siler.
-- ⚡ **Hazır tarzlar:** Nazik, Dengeli ve yumuşatılmış Sıkı.
-- 📊 **Canlı önizleme & özet:** önceki süre, yeni süre, yüzde kaç kısaldığı anında hesaplanır.
-- 🖱️ **Sürükle-bırak** ve koyu tema.
+- ⚡ **Hazır tarzlar:** Nazik, Dengeli, Sıkı.
+- 📊 **Canlı önizleme:** kesmeden önce yeni süreyi ve yüzde kaç kısalacağını gösterir.
+- 📦 **Kolay kurulum:** FFmpeg eksikse uygulama içinden kurulur, FilmCraft eksikse indirme sayfası açılır.
+- 🖱️ **Sürükle-bırak**, üç sekmeli koyu arayüz.
 
 ## 📦 Gerekenler
 
@@ -67,9 +66,8 @@ dotnet publish -c Release
 ## 🕹️ Kullanım
 
 1. Videoyu pencereye sürükle.
-2. Yöntemi seç.
-3. Tarzı seç (ya da hiç dokunma, otomatik eşik açık).
-4. Büyük mavi düğmeye bas.
+2. **Kesim & Önizleme** sekmesinde tarzı ve çıktı yöntemini seç (ya da hiç dokunma).
+3. Sağ alttaki mavi düğmeye bas.
 
 > **İpucu:** Canlı dizme ve yerinde kesme için FilmCraft'ı QuietCut açmalı. Açıksa önce kapat.
 
@@ -83,7 +81,7 @@ video ──► FFmpeg (seviye analizi + silencedetect) ──► sesli parçala
 
 Proje henüz genç. Birini seç, senin olsun:
 
-- [ ] Kesmeden önce dalga formu üzerinde önizleme
+- [ ] Dalga formu üzerinde kesilecek yerleri gösterme
 - [ ] Birden fazla videoyu sırayla işleme
 - [ ] Mikrofon ve oyun sesi ayrı kanaldaysa kanal seçimi
 - [ ] İngilizce arayüz
