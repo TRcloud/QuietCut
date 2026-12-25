@@ -13,12 +13,10 @@ Videonu sürükle, düğmeye bas, kahveni al. ☕
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D6)
 ![WPF](https://img.shields.io/badge/UI-WPF--UI-blue)
-![Version](https://img.shields.io/badge/s%C3%BCr%C3%BCm-v0.2.0-2EA043)
+![Version](https://img.shields.io/badge/s%C3%BCr%C3%BCm-v0.3.1-2EA043)
 ![PRs](https://img.shields.io/badge/PR-bekliyoruz-brightgreen)
 
-<img src="docs/ekran.png" alt="QuietCut arayüzü (temsili görsel)" width="640">
-
-<sub>Temsili görsel</sub>
+<img src="docs/ekran.png?v=2" alt="QuietCut arayüzü" width="640">
 
 </div>
 
@@ -32,6 +30,7 @@ QuietCut sesi analiz eder, boş yerleri bulur ve [FilmCraft](https://github.com/
 ## ✨ Neler yapıyor?
 
 - 🗂️ **3 sekmeli sade arayüz (`1. Video`, `2. Kesim & Önizleme`, `3. Günlük`)** ve her sekmede görünen **sabit canlı alt özet şeridi**.
+- 📦 **Tek tıkla eksik kurulum:** FFmpeg veya FFprobe eksikse uygulama içinden `winget` ile kurulabilir; FilmCraft eksikse indirme sayfasına yönlendirir.
 - 🎚️ **Otomatik eşik:** videonun ses seviyesine bakıp sessizlik sınırını kendi seçer. İstersen elle ayarlarsın.
 - 🧠 **Daha akıcı kesim:** yakın kesimleri birleştirip (`mergeGap`) çok kısa gürültü parçalarını eleyen (`minKeep`) mantıkla "tak tak tak" atlamalarını yumuşatır.
 - 🎬 **Üç çalışma şekli** (2. sekmede ayarlarla tek ekranda):
@@ -47,7 +46,7 @@ QuietCut sesi analiz eder, boş yerleri bulur ve [FilmCraft](https://github.com/
 | Araç | Nereden |
 |---|---|
 | Windows 10/11 (64 bit) | |
-| FFmpeg + FFprobe | `winget install Gyan.FFmpeg` |
+| FFmpeg + FFprobe | `winget install Gyan.FFmpeg` (eksikse uygulama içinden de kurulabilir) |
 | FilmCraft + `filmcraft-cli` | [FilmCraft deposu](https://github.com/storytold/filmcraft) |
 | .NET 10 SDK (yalnızca derlemek için) | [dotnet.microsoft.com](https://dotnet.microsoft.com/download) |
 
