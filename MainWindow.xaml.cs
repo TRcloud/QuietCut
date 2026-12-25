@@ -1,14 +1,13 @@
-﻿using Microsoft.Win32;
-using SesKirp.Core;
-using SesKirp.Services;
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Input;
+using Microsoft.Win32;
+using SesKirp.Core;
+using SesKirp.Services;
 using Wpf.Ui.Controls;
 
 namespace SesKirp;
@@ -161,7 +160,11 @@ public partial class MainWindow : FluentWindow
                 await Task.Delay(350, cts.Token);
 
             var key = CurrentKey();
-            if (key == _lastPreviewKey && _lastPreview is not null) return;
+            if (key == _lastPreviewKey && _lastPreview is not null)
+            {
+                UpdateSummary(_lastPreview, "Canlı önizleme");
+                return;
+            }
 
             PreviewBadge.Text = "Hesaplanıyor...";
             BottomSummaryText.Text = $"{Path.GetFileName(_videoPath)}  ·  hesaplanıyor...";
@@ -185,6 +188,12 @@ public partial class MainWindow : FluentWindow
         catch (Exception ex)
         {
             PreviewBadge.Text = "Önizleme hatası";
+            StatOld.Text = "--:--";
+            StatNew.Text = "--:--";
+            StatSaved.Text = "-0:00";
+            StatPercent.Text = "%0";
+            StatParts.Text = "0";
+            BottomSummaryText.Text = $"{Path.GetFileName(_videoPath)}  ·  önizleme başarısız";
             Log("Önizleme: " + ex.Message);
         }
     }
@@ -239,7 +248,6 @@ public partial class MainWindow : FluentWindow
         BottomSummaryText.Text = $"{Path.GetFileName(path)}  ·  hesaplanıyor...";
         Status("Video seçildi. Canlı önizleme hazırlanıyor...");
 
-        // Video seçilince doğrudan Kesim & Önizleme sekmesine geç
         TabCut.IsChecked = true;
         SchedulePreview(immediate: true);
     }
@@ -261,7 +269,7 @@ public partial class MainWindow : FluentWindow
             {
                 ProjectPath.Text = files[0];
                 ModeInPlace.IsChecked = true;
-                TabOutput.IsChecked = true;
+                TabCut.IsChecked = true;
             }
             else SetVideo(files[0]);
         }

@@ -119,28 +119,31 @@ public partial class SilenceDetector
         }
         if (total > cur) rawKeep.Add((cur, total));
 
-        // 2. Çok kısa tekil gürültü / tıkırtı parçalarını ele (minKeep)
-        var filtered = rawKeep
-            .Where(x => (x.e - x.s) >= minKeep)
-            .ToList();
+        // B3: Birleştirme boşluğu, kullanıcının seçtiği etkin sessizlikten (min - 2 * pad) büyük olamaz
+        var gap = Math.Min(mergeGap, Math.Max(0, min - 2 * pad));
 
-        // Eğer filtreleme her şeyi sildiyse, ham listeye dön (tümü sessiz hatası almamak için)
-        if (filtered.Count == 0)
-            filtered = rawKeep;
-
-        // 3. Birbirine çok yakın parçaları birleştir (mergeGap -> "tak tak tak" efektini bitirir)
-        var keepSec = new List<(double s, double e)>();
-        foreach (var seg in filtered)
+        // B2: ÖNCE birbirine yakın parçaları birleştir (mergeGap yerine gap kullan)
+        var merged = new List<(double s, double e)>();
+        foreach (var seg in rawKeep)
         {
-            if (keepSec.Count > 0 && (seg.s - keepSec[^1].e) < mergeGap)
+            if (merged.Count > 0 && (seg.s - merged[^1].e) < gap)
             {
-                keepSec[^1] = (keepSec[^1].s, seg.e);
+                merged[^1] = (merged[^1].s, seg.e);
             }
             else
             {
-                keepSec.Add(seg);
+                merged.Add(seg);
             }
         }
+
+        // B2: SONRA hala çok kısa kalan tekil gürültü / tıkırtı parçalarını ele (minKeep)
+        var keepSec = merged
+            .Where(x => (x.e - x.s) >= minKeep)
+            .ToList();
+
+        // Eğer filtreleme her şeyi sildiyse, birleştirilmiş listeye dön (tümü sessiz hatası almamak için)
+        if (keepSec.Count == 0)
+            keepSec = merged;
 
         var frames = keepSec
             .Select(x => new Segment(

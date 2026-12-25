@@ -33,8 +33,8 @@ QuietCut sesi analiz eder, boş yerleri bulur ve [FilmCraft](https://github.com/
 
 - 🗂️ **3 sekmeli sade arayüz (`1. Video`, `2. Kesim & Önizleme`, `3. Günlük`)** ve her sekmede görünen **sabit canlı alt özet şeridi**.
 - 🎚️ **Otomatik eşik:** videonun ses seviyesine bakıp sessizlik sınırını kendi seçer. İstersen elle ayarlarsın.
-- 🧠 **Daha akıcı kesim:** çok kısa gürültü parçalarını eleyen (`minKeep`) ve yakın kesimleri birleştiren (`mergeGap`) mantıkla "tak tak tak" atlamalarını yumuşatır.
-- 🎬 **Üç çalışma şekli** (artık 2. sekmede ayarlarla tek ekranda):
+- 🧠 **Daha akıcı kesim:** yakın kesimleri birleştirip (`mergeGap`) çok kısa gürültü parçalarını eleyen (`minKeep`) mantıkla "tak tak tak" atlamalarını yumuşatır.
+- 🎬 **Üç çalışma şekli** (2. sekmede ayarlarla tek ekranda):
   - **Proje dosyası:** FilmCraft açılmadan `.fcproj` üretir.
   - **Canlı dizme:** parçalar gözünün önünde timeline'a dizilir.
   - **Yerinde kes:** timeline'daki videodan sessizlikleri siler.
